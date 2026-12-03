@@ -6,7 +6,9 @@ One active workflow that catches failures from **every** production workflow and
 Error Trigger → Format Alert (Code, HTML-escaped) → Telegram: Tech Alert (retry ×3)
 ```
 
-![alert](screenshot-alert.png)
+![workflow](screenshots/workflow-canvas.png)
+
+Live-tested on 2026-12-03: a deprecated Gemini model name in the Lead Qualifier caused a 404, and the alert arrived in the tech chat with the node name (`AI Qualifier`), the full Google API error and the execution link.
 
 The alert contains:
 

@@ -10,7 +10,7 @@ Each case comes with an importable `workflow.json`, setup notes, test payloads a
 | # | Case | Stack | Status |
 |---|---|---|---|
 | 00 | [Global Error Handler](00-global-error-handler) | n8n Error Trigger, Telegram | ✅ |
-| 01 | [Lead AI Qualifier & Router](01-ai-lead-qualifier) | n8n, OpenAI, JSON Schema structured output, Google Sheets, Telegram | ✅ |
+| 01 | [Lead AI Qualifier & Router](01-ai-lead-qualifier) | n8n, Google Gemini, JSON Schema structured output, Google Sheets, Telegram | ✅ |
 | 02 | RAG sales & support assistant in Telegram | n8n AI Agent, vector store (Supabase pgvector / Qdrant) | 🚧 |
 | 03 | AI ad-account analyst | Python, aiogram, SQLAlchemy, Facebook Graph API, LLM | 🚧 |
 
