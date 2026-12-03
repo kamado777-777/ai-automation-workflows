@@ -1,0 +1,94 @@
+{
+  "name": "Global Error Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "7a9bf676-934b-4e57-aa49-7e20045fec83",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Builds a safe HTML alert for Telegram from the Error Trigger payload.\n// Handles both cases: error inside a node (execution.*) and error in the trigger itself (trigger.*).\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n\nconst d = $input.first().json;\nconst wf = d.workflow ?? {};\nconst ex = d.execution ?? {};\nconst err = ex.error ?? d.trigger?.error ?? {};\n\nconst node = ex.lastNodeExecuted ?? err.node?.name ?? 'Trigger';\nconst rawMessage = [err.message, err.description].filter(Boolean).join('\\n') || 'Unknown error';\nconst ts = new Date().toLocaleString('uk-UA', { timeZone: 'Europe/Kyiv' });\n\nconst lines = [\n  '🚨 <b>n8n: воркфлоу впав</b>',\n  '',\n  `<b>Workflow:</b> ${esc(wf.name)} <i>(id: ${esc(wf.id)})</i>`,\n  `<b>Нода:</b> ${esc(node)}`,\n  `<b>Режим:</b> ${esc(ex.mode ?? 'trigger')}${ex.retryOf ? ` · retry of #${esc(ex.retryOf)}` : ''}`,\n  `<b>Час:</b> ${esc(ts)}`,\n  '',\n  '<b>Помилка:</b>',\n  `<pre>${esc(rawMessage.slice(0, 1500))}</pre>`,\n];\n\nif (ex.url) {\n  lines.push('', `🔗 <a href=\"${esc(ex.url)}\">Відкрити execution #${esc(ex.id)}</a>`);\n} else if (ex.id) {\n  lines.push('', `Execution ID: ${esc(ex.id)} (задай WEBHOOK_URL, щоб отримувати посилання)`);\n}\n\nreturn [{ json: { text: lines.join('\\n') } }];\n"
+      },
+      "id": "092834d6-9cdb-4da1-9a65-611cb9dc49fc",
+      "name": "Format Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "REPLACE_WITH_TECH_CHAT_ID",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "e9117092-e408-440f-9ec1-78837f9340a3",
+      "name": "Telegram: Tech Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        480,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "content": "## Global Error Handler\nActivate this workflow, then in **every** production workflow open *Settings → Error workflow* and select it.\n\nAlert contains: workflow name, failed node, error text, execution link.\n\n`execution.url` is filled only when `WEBHOOK_URL` is set on the n8n instance.",
+        "height": 220,
+        "width": 420
+      },
+      "id": "a04d38e4-68db-4b27-b0f0-7362d33e1c9d",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -280
+      ]
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Format Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Alert": {
+      "main": [
+        [
+          {
+            "node": "Telegram: Tech Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

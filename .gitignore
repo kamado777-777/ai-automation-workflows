@@ -1,0 +1,9 @@
+# Raw n8n exports may contain real IDs — keep them out of git, commit only sanitized files
+*.raw.json
+raw-exports/
+.env
+.env.*
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

@@ -1,0 +1,34 @@
+# AI Automation Workflows
+
+Production-style automations built with **n8n, Python and LLM APIs** for sales and marketing teams.
+Each case comes with an importable `workflow.json`, setup notes, test payloads and a short demo.
+
+**Author:** Vlad, AI Automation Specialist. Background: 2 years as a media buyer (Facebook / Google Ads), so every automation here is designed around **CPL, speed-to-lead and conversion**, not just "nodes connected".
+
+## Cases
+
+| # | Case | Stack | Status |
+|---|---|---|---|
+| 00 | [Global Error Handler](00-global-error-handler) | n8n Error Trigger, Telegram | ✅ |
+| 01 | [Lead AI Qualifier & Router](01-ai-lead-qualifier) | n8n, OpenAI, JSON Schema structured output, Google Sheets, Telegram | ✅ |
+| 02 | RAG sales & support assistant in Telegram | n8n AI Agent, vector store (Supabase pgvector / Qdrant) | 🚧 |
+| 03 | AI ad-account analyst | Python, aiogram, SQLAlchemy, Facebook Graph API, LLM | 🚧 |
+
+## Infrastructure
+
+- Self-hosted **n8n + PostgreSQL** on Railway (`WEBHOOK_URL` and `N8N_ENCRYPTION_KEY` pinned)
+- A global error workflow linked to every production workflow, with retries on every external call
+- Cloudflare (DNS, Pages/Workers) for landing pages and webhook endpoints
+
+## Repo conventions
+
+- `workflow.json` files are **sanitized**: no credential IDs, chat IDs, spreadsheet IDs or pinned data.
+  Run [`scripts/sanitize_workflow.py`](scripts/sanitize_workflow.py) on every new export:
+
+  ```bash
+  python scripts/sanitize_workflow.py raw-exports/lead.raw.json 01-ai-lead-qualifier/workflow.json
+  ```
+
+  The script exits with an error and writes nothing if it still finds something that looks like a token, a key or a chat ID.
+- Placeholders look like `REPLACE_WITH_…`. Replace them after import.
+- Raw exports (`*.raw.json`, `raw-exports/`) are git-ignored.
