@@ -1,5 +1,7 @@
 """Asks Gemini to explain the report. Every number in its answer must exist in the report."""
+import asyncio
 import json
+import logging
 import re
 
 import aiohttp
@@ -7,6 +9,7 @@ import aiohttp
 from metrics import Report, Totals
 
 API_URL = "https://generativelanguage.googleapis.com/v1beta/models"
+RETRY_DELAYS = (5, 15, 40)  # seconds; Gemini is sometimes overloaded for a short time
 
 PROMPT = """You are a senior media buyer. Explain this Facebook Ads report to the business owner in Ukrainian.
 
@@ -67,6 +70,22 @@ def invented_numbers(text: str, source: str) -> set[float]:
     return find(text) - find(source)
 
 
+async def post(session: aiohttp.ClientSession, url: str, body: dict) -> dict:
+    """Send the request, repeating it after temporary failures: no connection, timeout, 429 or 5xx."""
+    for delay in (*RETRY_DELAYS, None):
+        try:
+            async with session.post(url, json=body) as response:
+                response.raise_for_status()
+                return await response.json()
+        except (aiohttp.ClientError, TimeoutError) as error:
+            status = getattr(error, "status", 503)
+            if delay is None or (status != 429 and status < 500):
+                raise
+            # repr(error) would put the request headers, and so the API key, into the log
+            logging.warning("Gemini is unavailable (%s: %s), next try in %s s", type(error).__name__, error, delay)
+        await asyncio.sleep(delay)
+
+
 async def analyze(report: Report, api_key: str, model: str, api_url: str = API_URL) -> dict | None:
     """Return {"summary", "actions"}, or None if the model twice gave an answer that cannot be trusted."""
     source = facts(report)
@@ -77,9 +96,7 @@ async def analyze(report: Report, api_key: str, model: str, api_url: str = API_U
     timeout = aiohttp.ClientTimeout(total=60)
     async with aiohttp.ClientSession(headers={"x-goog-api-key": api_key}, timeout=timeout) as session:
         for _ in range(2):
-            async with session.post(f"{api_url}/{model}:generateContent", json=body) as response:
-                response.raise_for_status()
-                data = await response.json()
+            data = await post(session, f"{api_url}/{model}:generateContent", body)
             answer = json.loads(data["candidates"][0]["content"]["parts"][0]["text"])
             if not invented_numbers(" ".join([answer["summary"], *answer["actions"]]), source):
                 return answer

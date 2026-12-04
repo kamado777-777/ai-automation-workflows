@@ -27,6 +27,7 @@ flowchart LR
 - **Python calculates, the LLM explains.** The model never does the math.
 - **Number check.** If the answer contains a number that is not in the report, the request is repeated. After a second failure the client gets the report without the AI part.
 - **Media buyer logic.** A campaign is judged only after it has spent twice the average CPL, so two unlucky clicks do not trigger an alert.
+- **Retries.** If Gemini is overloaded, the request is repeated for about a minute. If it still fails, the client gets the numbers without the AI part.
 - **It does not fail silently.** If the sheet is unavailable or the data is old, the owner gets a message with the reason.
 
 | File | Job |

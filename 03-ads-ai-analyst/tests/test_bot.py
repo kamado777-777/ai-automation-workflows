@@ -5,7 +5,7 @@ from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
-from aiohttp import web
+from aiohttp import ClientResponseError, web
 from aiohttp.test_utils import TestServer
 
 ROOT = Path(__file__).parent.parent
@@ -154,7 +154,10 @@ class AnalystTest(unittest.IsolatedAsyncioTestCase):
 
         async def handler(request):
             calls.append(await request.json())
-            text = json.dumps({"summary": summaries[len(calls) - 1], "actions": ["Перевірте форму."]})
+            summary = summaries[len(calls) - 1]
+            if isinstance(summary, int):
+                return web.Response(status=summary)
+            text = json.dumps({"summary": summary, "actions": ["Перевірте форму."]})
             return web.json_response({"candidates": [{"content": {"parts": [{"text": text}]}}]})
 
         app = web.Application()
@@ -165,6 +168,15 @@ class AnalystTest(unittest.IsolatedAsyncioTestCase):
     async def test_retries_and_then_gives_up(self):
         self.assertEqual((await self.ask("Лідів 98765", "Ціна ліда зросла."))[0]["summary"], "Ціна ліда зросла.")
         self.assertEqual(await self.ask("Лідів 98765", "Лідів 98765"), (None, 2))
+
+    async def test_waits_when_gemini_is_overloaded(self):
+        with patch("analyst.RETRY_DELAYS", (0, 0)), self.assertLogs(level="WARNING") as logs:
+            answer, calls = await self.ask(503, 429, "Ціна ліда зросла.")
+            self.assertEqual((answer["summary"], calls), ("Ціна ліда зросла.", 3))
+            for statuses in ((503, 503, 503), (400,)):  # gives up after the last delay; a bad request is not repeated
+                with self.assertRaises(ClientResponseError):
+                    await self.ask(*statuses)
+        self.assertNotIn("api-key", "".join(logs.output))
 
 
 class TextTest(unittest.TestCase):
