@@ -1,0 +1,283 @@
+{
+  "name": "Knowledge Base Loader",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "basicAuth",
+        "formTitle": "Knowledge base upload",
+        "formDescription": "Upload .txt files with club information. The assistant answers clients using these documents.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Documents",
+              "fieldType": "file",
+              "acceptFileTypes": ".txt",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5512e2f7-2c2d-4219-a89f-3748783a06b8",
+      "name": "Form: Upload Documents",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+      "id": "59c1fd84-e19e-4f54-a0c8-09c8f458f53d",
+      "name": "One Item per File",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// The form returns one item with all files. Make one item per file,\n// so every chunk keeps the name of its source document.\nconst out = [];\n$input.all().forEach((item, i) => {\n  for (const file of Object.values(item.binary ?? {})) {\n    out.push({\n      json: { file_name: file.fileName, upload_id: String($execution.id) },\n      binary: { data: file },\n      pairedItem: { item: i },\n    });\n  }\n});\nreturn out;"
+      }
+    },
+    {
+      "id": "b5c20717-8317-4611-8d6b-f0e79bbefbad",
+      "name": "Save to Knowledge Base",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "mode": "insert",
+        "tableName": "kb_documents",
+        "embeddingBatchSize": 200,
+        "options": {}
+      }
+    },
+    {
+      "id": "7f10bade-425d-4a85-b441-778192416013",
+      "name": "Gemini Embeddings",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        440,
+        240
+      ],
+      "parameters": {
+        "modelName": "models/gemini-embedding-001"
+      }
+    },
+    {
+      "id": "d3a0641e-c149-4166-a460-30f604e134ab",
+      "name": "Load Text File",
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        240
+      ],
+      "parameters": {
+        "dataType": "binary",
+        "binaryMode": "specificField",
+        "loader": "textLoader",
+        "binaryDataKey": "data",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "file_name",
+                "value": "={{ $json.file_name }}"
+              },
+              {
+                "name": "upload_id",
+                "value": "={{ $json.upload_id }}"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "245f17f5-d714-4cde-83ec-04776e7be6f6",
+      "name": "Split into Chunks",
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        660,
+        440
+      ],
+      "parameters": {
+        "chunkSize": 500,
+        "chunkOverlap": 50,
+        "options": {}
+      }
+    },
+    {
+      "id": "a2db5b7f-952b-4064-884f-7fd6fd534472",
+      "name": "Remove Old Versions",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        860,
+        0
+      ],
+      "executeOnce": true,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH removed AS (\n  DELETE FROM kb_documents\n  WHERE metadata->>'file_name' = ANY(string_to_array($1, '|'))\n    AND metadata->>'upload_id' IS DISTINCT FROM $2\n  RETURNING 1\n)\nSELECT\n  (SELECT count(*) FROM kb_documents WHERE metadata->>'upload_id' = $2)::int AS new_chunks_saved,\n  (SELECT count(*) FROM removed)::int AS old_chunks_removed;",
+        "options": {
+          "queryReplacement": "={{ [$('One Item per File').all().map(i => i.json.file_name).join('|'), String($execution.id)] }}"
+        }
+      }
+    },
+    {
+      "id": "6b5765ca-3b4b-4136-b533-dda2091adaff",
+      "name": "Test Search",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        680
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "a572bb50-8d39-493f-8b2b-90e9f604f297",
+      "name": "Test Questions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        680
+      ],
+      "parameters": {
+        "jsCode": "// Questions to check the search without the bot\nreturn [\n  'Скільки коштує тариф «Бізнес»?',\n  'Скасую стратегічну сесію за 7 днів, чи повернете передоплату?',\n  'Яка найближча подія і скільки коштує для гостя?',\n  'How much is the Start plan?',\n].map((question) => ({ json: { question } }));"
+      }
+    },
+    {
+      "id": "78123952-88c9-4eab-b01d-e2df7bfd7e90",
+      "name": "Search Knowledge Base",
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePGVector",
+      "typeVersion": 1.4,
+      "position": [
+        480,
+        680
+      ],
+      "parameters": {
+        "mode": "load",
+        "tableName": "kb_documents",
+        "prompt": "={{ $json.question }}",
+        "topK": 3,
+        "includeDocumentMetadata": true,
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Form: Upload Documents": {
+      "main": [
+        [
+          {
+            "node": "One Item per File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One Item per File": {
+      "main": [
+        [
+          {
+            "node": "Save to Knowledge Base",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Knowledge Base": {
+      "main": [
+        [
+          {
+            "node": "Remove Old Versions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Embeddings": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Save to Knowledge Base",
+            "type": "ai_embedding",
+            "index": 0
+          },
+          {
+            "node": "Search Knowledge Base",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load Text File": {
+      "ai_document": [
+        [
+          {
+            "node": "Save to Knowledge Base",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split into Chunks": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Load Text File",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test Search": {
+      "main": [
+        [
+          {
+            "node": "Test Questions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test Questions": {
+      "main": [
+        [
+          {
+            "node": "Search Knowledge Base",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "pinData": {}
+}

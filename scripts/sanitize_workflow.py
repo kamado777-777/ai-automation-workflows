@@ -7,6 +7,7 @@ Removes / replaces:
   - settings.errorWorkflow (instance-specific ID)
   - Telegram chatId, Google Sheets documentId, cachedResultUrl / cachedResultName
   - webhookId (replaced with a deterministic placeholder)
+  - the address of the n8n instance on Railway
 Then scans the result for things that look like secrets and exits 1 if any are found.
 
 Usage:
@@ -29,6 +30,7 @@ PARAM_PLACEHOLDERS = {
     "baseId": "REPLACE_WITH_BASE_ID",
 }
 PARAM_DROP = {"cachedResultUrl", "cachedResultName"}
+INSTANCE_URL = re.compile(r"https://[a-z0-9-]+\.up\.railway\.app")
 
 SECRET_PATTERNS = {
     "Telegram bot token": re.compile(r"\b\d{8,10}:[A-Za-z0-9_-]{35}\b"),
@@ -63,6 +65,8 @@ def clean_params(obj, path=""):
         return out
     if isinstance(obj, list):
         return [clean_params(v, path) for v in obj]
+    if isinstance(obj, str):
+        return INSTANCE_URL.sub("https://REPLACE_WITH_N8N_HOST", obj)
     return obj
 
 
