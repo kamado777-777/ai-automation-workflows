@@ -25,6 +25,10 @@ flowchart LR
   A -. error .-> E[Apology to the client +<br/>alert in the tech chat]
 ```
 
+The same flow in n8n:
+
+![Club RAG Assistant workflow](screenshots/workflow.png)
+
 | File | Job |
 |---|---|
 | `workflow.json` | The assistant: Telegram, AI Agent, memory, two tools |

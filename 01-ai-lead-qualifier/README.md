@@ -40,27 +40,11 @@ flowchart LR
 
 ### Telegram lead card
 
-The suggested first message is wrapped in `<code>`, so the manager copies it with one tap:
+The suggested first message is wrapped in `<code>`, so the manager copies it with one tap.
 
-Real output for `test-payloads/hot.json`:
+Real output for `test-payloads/hot.json` (the lead is fictional):
 
-```
-🔥 HOT lead · score 9/10
-
-👤 Олена Коваль
-📞 +380671234567
-✉️ olena@example.com
-📍 facebook / biz_club_lviv_dec
-
-💬 Добрий день! Маю мережу з 3 кав'ярень у Львові, хочу вступити в клуб …
-
-🧠 Власниця мережі з 3 кав'ярень у Львові хоче вступити в клуб та провести стратегічну сесію у грудні з бюджетом до 3000$.
-
-✍️ Перше повідомлення (тапни, щоб скопіювати):
-Добрий день, Олено! Бачу вашу заявку на вступ до клубу та стратегічну сесію для кав'ярень у грудні. Коли вам буде зручно зідзвонитися на 10 хвилин для обговорення деталей?
-
-🆔 10-1 · 03.12.2026, 07:18:42
-```
+<img src="screenshots/hot-lead.png" width="420" alt="HOT lead card in Telegram">
 
 Every lead also lands in Google Sheets:
 

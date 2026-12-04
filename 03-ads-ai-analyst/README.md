@@ -24,6 +24,10 @@ flowchart LR
   G -->|no, twice| N[Report without AI] --> T
 ```
 
+Input data (fictional):
+
+![Google Sheet with daily campaign statistics](screenshots/sheet.png)
+
 - **Python calculates, the LLM explains.** The model never does the math.
 - **Number check.** If the answer contains a number that is not in the report, the request is repeated. After a second failure the client gets the report without the AI part.
 - **Media buyer logic.** A campaign is judged only after it has spent twice the average CPL, so two unlucky clicks do not trigger an alert.
