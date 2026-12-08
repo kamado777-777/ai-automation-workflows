@@ -8,6 +8,7 @@ Removes / replaces:
   - Telegram chatId, Google Sheets documentId, cachedResultUrl / cachedResultName
   - webhookId (replaced with a deterministic placeholder)
   - the address of the n8n instance on Railway
+  - Uspacy incoming-webhook URLs (the token is a full API key) and the Uspacy space domain
 Then scans the result for things that look like secrets and exits 1 if any are found.
 
 Usage:
@@ -31,6 +32,8 @@ PARAM_PLACEHOLDERS = {
 }
 PARAM_DROP = {"cachedResultUrl", "cachedResultName"}
 INSTANCE_URL = re.compile(r"https://[a-z0-9-]+\.up\.railway\.app")
+USPACY_WEBHOOK = re.compile(r"https://[a-z0-9-]+\.uspacy\.ua/company/v1/incoming_webhooks/run/[A-Za-z0-9_-]+")
+USPACY_SPACE = re.compile(r"https://[a-z0-9-]+\.uspacy\.ua")  # lowercase only, so YOUR_SPACE is never matched
 
 SECRET_PATTERNS = {
     "Telegram bot token": re.compile(r"\b\d{8,10}:[A-Za-z0-9_-]{35}\b"),
@@ -39,6 +42,7 @@ SECRET_PATTERNS = {
     "Bearer token": re.compile(r"Bearer\s+[A-Za-z0-9._-]{20,}"),
     "Telegram chat id": re.compile(r"(?<![\w-])-100\d{8,13}(?!\d)"),
     "Google Sheet URL": re.compile(r"docs\.google\.com/spreadsheets/d/[A-Za-z0-9_-]{20,}"),
+    "Uspacy webhook token": re.compile(r"incoming_webhooks/run/(?!REPLACE_WITH_)[A-Za-z0-9_-]{16,}"),
 }
 
 
@@ -66,7 +70,10 @@ def clean_params(obj, path=""):
     if isinstance(obj, list):
         return [clean_params(v, path) for v in obj]
     if isinstance(obj, str):
-        return INSTANCE_URL.sub("https://REPLACE_WITH_N8N_HOST", obj)
+        obj = INSTANCE_URL.sub("https://REPLACE_WITH_N8N_HOST", obj)
+        obj = USPACY_WEBHOOK.sub(
+            "https://YOUR_SPACE.uspacy.ua/company/v1/incoming_webhooks/run/REPLACE_WITH_WEBHOOK_TOKEN", obj)
+        return USPACY_SPACE.sub("https://YOUR_SPACE.uspacy.ua", obj)
     return obj
 
 

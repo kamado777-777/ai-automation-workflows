@@ -13,6 +13,7 @@ Each case comes with an importable `workflow.json`, setup notes, test payloads a
 | 01 | [Lead AI Qualifier & Router](01-ai-lead-qualifier) | n8n, Google Gemini, JSON Schema structured output, Google Sheets, Telegram | ✅ |
 | 02 | [RAG Telegram Assistant](02-rag-telegram-assistant) | n8n AI Agent, Google Gemini, Postgres + pgvector, Telegram | ✅ |
 | 03 | [Ads AI Analyst](03-ads-ai-analyst) | Python, aiogram, Google Sheets, Google Gemini, Meta Marketing API | ✅ |
+| 04 | [AI CRM Lead Router](04-crm-ai-lead-router) | n8n, Google Gemini, Uspacy CRM REST API, Telegram, HTML form | ✅ |
 
 ## Infrastructure
 

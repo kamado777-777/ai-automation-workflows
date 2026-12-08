@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Заявка · демо-форма для AI CRM Lead Router</title>
+  <style>
+    :root { --bg: #f6f7fb; --card: #fff; --text: #1d2130; --muted: #6b7085; --accent: #6c4cf1; --ok: #1f9d55; --err: #d64545; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg);
+           font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text); padding: 24px; }
+    form { width: 100%; max-width: 460px; background: var(--card); border-radius: 16px; padding: 28px;
+           box-shadow: 0 10px 30px rgba(29, 33, 48, .08); }
+    h1 { margin: 0 0 4px; font-size: 22px; }
+    p.lead { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
+    input, textarea { width: 100%; padding: 10px 12px; border: 1px solid #d9dbe6; border-radius: 10px; font: inherit; }
+    input:focus, textarea:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    textarea { min-height: 110px; resize: vertical; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .hp { position: absolute; left: -9999px; }               /* honeypot: bots fill it, people don't see it */
+    button { margin-top: 20px; width: 100%; padding: 12px; border: 0; border-radius: 10px; background: var(--accent);
+             color: #fff; font: 600 16px/1 inherit; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: wait; }
+    #status { margin-top: 14px; font-size: 14px; min-height: 21px; }
+    #status.ok { color: var(--ok); } #status.err { color: var(--err); }
+  </style>
+</head>
+<body>
+  <form id="lead-form" novalidate>
+    <h1>Обговорімо ваш проєкт</h1>
+    <p class="lead">Реклама, сайти, автоматизація. Відповімо протягом 15 хвилин у робочий час.</p>
+
+    <label for="name">Ім'я *</label>
+    <input id="name" name="name" autocomplete="name" required maxlength="100">
+
+    <div class="row">
+      <div>
+        <label for="phone">Телефон</label>
+        <input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="+380…" maxlength="30">
+      </div>
+      <div>
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" maxlength="100">
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="company">Компанія</label>
+        <input id="company" name="company" autocomplete="organization" maxlength="150">
+      </div>
+      <div>
+        <label for="budget">Бюджет</label>
+        <input id="budget" name="budget" placeholder="напр. 20 000 грн/міс" maxlength="100">
+      </div>
+    </div>
+
+    <label for="message">Що потрібно зробити? *</label>
+    <textarea id="message" name="message" required maxlength="2000"></textarea>
+
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+    <button type="submit">Надіслати заявку</button>
+    <div id="status" role="status" aria-live="polite"></div>
+  </form>
+
+  <script>
+    // Replace with your production webhook URL (n8n → Webhook: Form Lead → Production URL).
+    const WEBHOOK_URL = 'https://REPLACE_WITH_N8N_HOST/webhook/crm-lead';
+
+    const form = document.getElementById('lead-form');
+    const status = document.getElementById('status');
+    const show = (text, cls) => { status.textContent = text; status.className = cls || ''; };
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(form));
+      if (data.website) return show('Дякуємо!', 'ok');          // honeypot filled → a bot; pretend success
+      delete data.website;
+
+      if (!data.name.trim() || !data.message.trim()) return show("Заповніть ім'я та опис задачі.", 'err');
+      if (!data.phone.trim() && !data.email.trim()) return show('Залиште телефон або email, щоб ми могли відповісти.', 'err');
+
+      const btn = form.querySelector('button');
+      btn.disabled = true; show('Надсилаємо…');
+      try {
+        const res = await fetch(WEBHOOK_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...data, page: location.href }),
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        form.reset();
+        show('Дякуємо! Менеджер вже отримав вашу заявку.', 'ok');
+      } catch (err) {
+        show('Не вдалося надіслати. Спробуйте ще раз або напишіть нам у Telegram.', 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
