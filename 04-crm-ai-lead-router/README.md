@@ -1,10 +1,10 @@
 # 04 · AI CRM Lead Router (n8n + Gemini + Uspacy)
 
-> A website lead → AI qualification → a lead **in the CRM**, on the right funnel stage, with a task and deadline for the manager. HOT leads also ping the sales chat. Every morning at 09:00 the team gets a funnel report.
+> A website lead → AI qualification → a lead **in the CRM**, on the right funnel stage, with a task and deadline for the manager. HOT leads also ping the sales chat. A returning client never becomes a second lead: the manager gets a 🔁 task on the existing one. Every morning at 09:00 the team gets a funnel report.
 
 ▶️ **90-sec demo:** _coming soon_
 
-**Tested end-to-end on 2026-12-08** on a self-hosted n8n 3.4 (Railway) with a free **Uspacy** space: 4 test leads through the production webhook → HOT / WARM / COLD landed in «Кваліфіковано AI» with the right label and a task (15 min / 2 h / 24 h), SPAM went straight to «Провал» with the reason "Нецільове звернення" and no task, the HOT card arrived in Telegram with a working link to the lead, and the manual run of the daily report counted all of it correctly.
+**Tested end-to-end on 2026-12-08** on a self-hosted n8n 3.4 (Railway) with a free **Uspacy** space: 4 test leads through the production webhook → HOT / WARM / COLD landed in «Кваліфіковано AI» with the right label and a task (15 min / 2 h / 24 h), SPAM went straight to «Провал» with the reason "Нецільове звернення" and no task, the HOT card arrived in Telegram with a working link to the lead, and the manual run of the daily report counted all of it correctly. Duplicate protection was tested the same day: a repeat request from a known client, a repeat from a known spammer, and the same form sent 3 times within a second (two in parallel) — the CRM ended up with exactly one lead.
 
 _Built with [Claude Code](https://claude.com/claude-code) as a pair programmer: I designed the flow and CRM structure, checked every API call by hand, and tested the result end-to-end._
 
@@ -35,7 +35,7 @@ Why **Uspacy**: a Ukrainian CRM with a Ukrainian UI, a free plan (up to 5 users)
 ### Flow 2 · Daily report (Schedule, 09:00 Europe/Kyiv)
 
 `Report Config` → `Uspacy: Get Leads` → `Uspacy: Get Tasks` → **Build Funnel Report** → Telegram:
-leads of the last 24 h by temperature, spam count, the whole funnel by stage and the number of overdue tasks.
+leads of the last 24 h by temperature, spam count, repeat requests (🔁 tasks), leads still waiting for the AI verdict, the whole funnel by stage and the number of overdue tasks.
 
 ```mermaid
 flowchart LR
@@ -61,15 +61,15 @@ The free Uspacy plan does not allow custom fields, so the result goes into **sta
 | AI result | Uspacy field |
 |---|---|
 | temperature HOT / WARM / COLD | `lead_label` → *Hot / Warm / Cold lead* (built-in labels) |
-| SPAM | `kanban_stage_id` = «Провал» + `kanban_reason_id` = "Нецільове звернення" |
-| everything else | `kanban_stage_id` = «Кваліфіковано AI» (a custom stage placed before «У роботі») |
+| SPAM | stage «Провал» + fail reason "Нецільове звернення" (`POST …/move/stage/{fail}` with `{"reason_id": 2}`) |
+| everything else | stage «Кваліфіковано AI», a custom stage placed before «У роботі» (`POST …/move/stage/{id}`; PATCH does not change the stage) |
 | score, niche, budget, summary, next step, original message | `comments` (lead description) |
 | HOT / WARM / COLD in one glance | emoji in the lead title 🔥 🌤 ❄️ 🗑 |
 | source | `source` = `site` |
 
 ## Engineering decisions
 
-- **No duplicates, three lines of defence.** (1) The form locks itself after a successful submit. (2) Before creating anything the flow searches Uspacy by phone and email: a returning client gets a 🔁 task on their existing lead instead of a second card, a click within 10 minutes is ignored, a known spammer is ignored. (3) For two submits that arrive at the same second, the *oldest lead wins*: the newer copy deletes itself right after creation. Found in testing: one form sent twice 1 s apart produced two leads before steps 2–3 existed.
+- **No duplicates, three lines of defence.** (1) The form locks itself after a successful submit. (2) Before creating anything the flow searches Uspacy by phone and email: a returning client gets a 🔁 task on their existing lead instead of a second card, a click within 10 minutes is ignored, a known spammer is ignored. (3) For two submits that arrive at the same second, the *oldest lead wins*: the newer copy deletes itself right after creation. Found in testing: with only the search in place, one form sent twice 1 s apart still produced two leads, because both runs searched before either lead existed. That is why step 3 exists.
 - **Lead first, AI second.** The lead is written to the CRM before the LLM call. If Gemini is slow or down, nothing is lost: the lead waits on «Новий» and the daily report counts it as "без AI-оцінки".
 - **The CRM is the source of truth, Telegram is only an alert.** Managers work where the client history lives; the chat only pings them about what can't wait.
 - **Spam is not deleted, it's closed.** It lands in «Провал» with a reason, so the funnel stays clean and spam volume is still measurable in reports.
@@ -87,7 +87,7 @@ The free Uspacy plan does not allow custom fields, so the result goes into **sta
    *Settings → Integrations → Incoming webhook* → enable rights for **CRM, Tasks, Users** → copy the URL.
 2. Find the IDs (open the URL in a browser or with curl):
    `GET {webhook}/crm/v1/entities/leads/funnel` → stage IDs and fail reason IDs; `GET {webhook}/company/v1/users` → manager ID.
-3. Import `workflow.json` into n8n. In **Config** *and* **Report Config** fill `uspacy_webhook`, `uspacy_domain`, `manager_id`, `stage_qualified`, `stage_fail`, `reason_spam`.
+3. Import `workflow.json` into n8n. In **Config** *and* **Report Config** fill `uspacy_webhook`, `uspacy_domain`, `manager_id`, `stage_new`, `stage_qualified`, `stage_fail`, `reason_spam`.
 4. Credentials: **Google Gemini (PaLM) API**, **Telegram Bot**. Replace `REPLACE_WITH_CHAT_ID` in all three Telegram nodes (HOT, repeat, daily report).
 5. *Settings → Error workflow* → **Global Error Handler**; timezone `Europe/Kyiv`.
 6. **Publish**. Put the production URL into `form.html` (`WEBHOOK_URL`) and host the form anywhere (Cloudflare Pages, Netlify, your site).
