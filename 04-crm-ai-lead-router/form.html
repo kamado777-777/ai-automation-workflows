@@ -91,12 +91,14 @@
           body: JSON.stringify({ ...data, page: location.href }),
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
-        form.reset();
+        // Lock the form after success: a second click would send the same lead again.
+        // (n8n also removes duplicates, this is just the first line of defence.)
+        form.querySelectorAll('input, textarea').forEach((el) => { el.disabled = true; });
+        btn.textContent = 'Заявку надіслано';
         show('Дякуємо! Менеджер вже отримав вашу заявку.', 'ok');
       } catch (err) {
-        show('Не вдалося надіслати. Спробуйте ще раз або напишіть нам у Telegram.', 'err');
-      } finally {
         btn.disabled = false;
+        show('Не вдалося надіслати. Спробуйте ще раз або напишіть нам у Telegram.', 'err');
       }
     });
   </script>
