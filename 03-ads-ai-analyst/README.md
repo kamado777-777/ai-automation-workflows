@@ -6,6 +6,8 @@
 
 All data in the screenshot and in `demo/` is fictional.
 
+_Built with AI-assisted development ([Claude Code](https://claude.com/claude-code)): the AI drafted the Python code, I reviewed it, ran the tests and checked the numbers against an Ads Manager export._
+
 ## Business problem
 
 A business owner sees hundreds of numbers in Ads Manager but not the answer to "is it getting worse, and what do I do today?". By the time somebody notices that a campaign spends without leads, the budget is gone.

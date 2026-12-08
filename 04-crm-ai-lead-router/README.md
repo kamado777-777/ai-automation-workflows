@@ -6,7 +6,7 @@
 
 **Tested end-to-end on 2026-12-08** on a self-hosted n8n 3.4 (Railway) with a free **Uspacy** space: 4 test leads through the production webhook → HOT / WARM / COLD landed in «Кваліфіковано AI» with the right label and a task (15 min / 2 h / 24 h), SPAM went straight to «Провал» with the reason "Нецільове звернення" and no task, the HOT card arrived in Telegram with a working link to the lead, and the manual run of the daily report counted all of it correctly. Duplicate protection was tested the same day: a repeat request from a known client, a repeat from a known spammer, and the same form sent 3 times within a second (two in parallel) — the CRM ended up with exactly one lead.
 
-_Built with [Claude Code](https://claude.com/claude-code) as a pair programmer: I designed the flow and CRM structure, checked every API call by hand, and tested the result end-to-end._
+_Built with AI-assisted development ([Claude Code](https://claude.com/claude-code)): I designed the flow and CRM structure, checked every API call by hand, and tested the result end-to-end._
 
 ## Business problem
 

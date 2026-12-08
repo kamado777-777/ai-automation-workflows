@@ -8,6 +8,8 @@
 
 **Tested end-to-end on 2026-12-03** on a self-hosted n8n 3.4 (Railway): 3 test leads via the production webhook → correct HOT / WARM / SPAM routing, rows in Google Sheets, cards in Telegram; a deliberately broken model name produced an alert from the Global Error Handler.
 
+_Built with AI-assisted development ([Claude Code](https://claude.com/claude-code)): I built every node by hand in n8n with Claude Code as a pair programmer, then tested the routing end-to-end._
+
 ## Business problem
 
 Paid traffic brings leads 24/7, but sales managers process them in order of arrival. A HOT lead with a budget waits behind spam and "just asking" requests, and every minute of delay lowers the conversion rate and raises the real CPL.

@@ -6,6 +6,8 @@
 
 The business club, its prices and events are fictional.
 
+_Built with AI-assisted development ([Claude Code](https://claude.com/claude-code)): I built the agent, memory and knowledge-base loader in n8n with Claude Code as a pair programmer and checked the bot against 10 control questions._
+
 ## Business problem
 
 Clients ask the same questions about prices, events and refunds at any hour. Managers answer them by hand, and a client who waits until morning often goes elsewhere. An ordinary chatbot answers quickly but invents prices.

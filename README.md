@@ -5,6 +5,17 @@ Each case comes with an importable `workflow.json`, setup notes, test payloads a
 
 **Author:** Vlad, AI Automation Specialist. Background: 2 years as a media buyer (Facebook / Google Ads), so every automation here is designed around **CPL, speed-to-lead and conversion**, not just "nodes connected".
 
+## How I build: AI-assisted development
+
+I work with **[Claude Code](https://claude.com/claude-code)** ("vibe coding"). The AI writes first drafts of code, prompts and workflow JSON. I own everything that decides whether the automation works for the business:
+
+- **Design:** the business logic, the data flow and what happens when an external service fails.
+- **Review:** I read every change and check every external API call by hand before it goes into a workflow.
+- **Testing:** every case has test payloads and a table of expected vs. actual results. Bugs found in testing are fixed and written down (for example the duplicate-lead race condition in case [04](04-crm-ai-lead-router)).
+- **Security:** secrets never reach the repo; every export goes through the [sanitizer](scripts/sanitize_workflow.py).
+
+This is how a working, tested automation ships in days instead of weeks.
+
 ## Cases
 
 | # | Case | Stack | Status |
